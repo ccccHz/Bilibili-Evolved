@@ -5,7 +5,36 @@ interface OwnedInput {
   title: { original: string | null; written: string | null }
 }
 
-const inputSelector = 'textarea.chat-input, .danmaku-send-bar input'
+export const nativeInputSelector = 'textarea.chat-input, .control-panel-ctnr input.chat-input'
+export const customInputSelector = '.danmaku-send-bar input'
+const inputSelector = [nativeInputSelector, customInputSelector].join(', ')
+
+export class LastSendStatus {
+  private id: number | undefined
+  text = ''
+
+  start(id: number | undefined) {
+    if (id !== undefined) {
+      this.id = id
+      this.text = '正在检测上一条'
+    }
+  }
+
+  finish(id: number, result: 'seen' | 'missing' | 'late') {
+    if (id === this.id) {
+      this.text = {
+        seen: '上一条已匹配',
+        missing: '上一条未匹配',
+        late: '上一条延迟匹配',
+      }[result]
+    }
+  }
+
+  reset() {
+    this.id = undefined
+    this.text = ''
+  }
+}
 const speedWindowSeconds = 30
 const minimumSamplingSeconds = 5
 const restrictedPlaceholder =
@@ -51,7 +80,11 @@ export class ChatSpeedWindow {
   }
 }
 
-export const mountInputStatus = (observer: ObserverRecovery, speedEnabled: () => boolean) => {
+export const mountInputStatus = (
+  observer: ObserverRecovery,
+  speedEnabled: () => boolean,
+  lastSend = new LastSendStatus(),
+) => {
   const speed = new ChatSpeedWindow()
   const owned = new Map<HTMLInputElement | HTMLTextAreaElement, OwnedInput>()
   const restore = (input: HTMLElement, name: 'placeholder' | 'title', item: OwnedInput) => {
@@ -108,7 +141,7 @@ export const mountInputStatus = (observer: ObserverRecovery, speedEnabled: () =>
         const label = {
           idle: '观察未启动',
           connecting: '观察连接中…',
-          ready: '观察正常',
+          ready: '已连接',
           retrying: '观察重连中…',
           error: '观察异常 · 设置中重试',
           closing: '观察关闭中',
@@ -123,11 +156,16 @@ export const mountInputStatus = (observer: ObserverRecovery, speedEnabled: () =>
               ? '已连接 · 采样中'
               : `${rateText} · ${speed.isWarmingUp() ? '采样中' : '已连接'}`
         }
+        if (observer.status === 'ready' && lastSend.text) {
+          text = speedEnabled() ? `${lastSend.text} · ${rateText}` : lastSend.text
+        }
         const age = (at: number | null | undefined) =>
           at === null || at === undefined
             ? '尚未收到'
             : `${Math.max(0, Math.floor((Date.now() - at) / 1000))} 秒前`
-        let title = `独立匿名观察连接：${label}；不代表本条弹幕可见性\n弹幕速度：${rateText}，最近 30 秒折算为条/分，未满窗口时使用实际采样时长\n传输：${
+        let title = `匿名弹幕检测：${label}\n${
+          lastSend.text || '本次连接尚未检测发言'
+        }\n匹配表示匿名连接收到了相同内容，未匹配不能确定被屏蔽。\n弹幕速度：${rateText}，最近 30 秒折算为条/分，未满窗口时使用实际采样时长\n传输：${
           observer.health?.transportOpen ? '已打开' : '未打开'
         }；鉴权：${observer.health?.authenticated ? '成功' : '未完成'}\n心跳：${age(
           observer.health?.lastHeartbeatAt,
@@ -160,6 +198,7 @@ export const mountInputStatus = (observer: ObserverRecovery, speedEnabled: () =>
       })
   }
   const onStatus = () => {
+    lastSend.reset()
     speed.reset()
     refresh()
   }

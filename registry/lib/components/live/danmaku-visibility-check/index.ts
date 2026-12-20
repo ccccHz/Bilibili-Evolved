@@ -19,7 +19,12 @@ import {
 import { markFailureObservedLate, recordSuspectedFailure } from './failure-history'
 import { closeVisibilityHistoryManager } from './history-manager-store'
 import { ObserverRecovery, RecoveryStatus } from './observer-recovery'
-import { mountInputStatus } from './input-status'
+import {
+  mountInputStatus,
+  nativeInputSelector,
+  customInputSelector,
+  LastSendStatus,
+} from './input-status'
 import { recordVisibilityMeasurement } from './measurement-history'
 import { DanmakuVisibilityCheckOptions, danmakuVisibilityCheckOptions } from './options'
 import { resolveObserverConfig } from './room-config'
@@ -27,10 +32,9 @@ import noticeStyle from './notice.scss'
 import { ObservedDanmaku } from './types'
 
 const componentName = 'liveDanmakuVisibilityCheck'
-const originalTextAreaSelector = 'textarea.chat-input'
-const sendButtonSelector = 'button.send-btn'
-const customSendbarInputSelector = '.danmaku-send-bar input'
-const chatHistorySelector = '.chat-history-list'
+const sendButtonSelector =
+  'button.send-btn, .chat-input-ctnr .send-btn-wrapper, .control-panel-ctnr .bottom-actions .bl-button--primary'
+const chatHistorySelector = '.chat-history-list, #chat-items'
 const danmakuItemSelector = '.danmaku-item[data-id_str]'
 const diagnosticLoggingEnabled = false
 const startupLoggingEnabled = true
@@ -86,11 +90,11 @@ const showMiniNotice = (message: string) => {
   const { activeElement } = document
   const isActiveInput =
     activeElement instanceof Element &&
-    activeElement.matches(`${originalTextAreaSelector}, ${customSendbarInputSelector}`)
+    activeElement.matches(`${nativeInputSelector}, ${customInputSelector}`)
   const trigger =
     (isActiveInput && activeElement) ||
-    document.querySelector(originalTextAreaSelector) ||
-    document.querySelector(customSendbarInputSelector) ||
+    document.querySelector(nativeInputSelector) ||
+    document.querySelector(customInputSelector) ||
     document.querySelector(sendButtonSelector) ||
     document.body
   const notice = Toast.mini(content, trigger, {
@@ -152,14 +156,9 @@ const load = async (settings: { options: DanmakuVisibilityCheckOptions }) => {
   const sendContext = await select(
     () => {
       const chatHistory = document.querySelector(chatHistorySelector)
-      const originalInput = document.querySelector(originalTextAreaSelector)
-      const customInput = document.querySelector(customSendbarInputSelector)
-      const sendButton = document.querySelector(sendButtonSelector)
-      if (
-        !(chatHistory instanceof HTMLElement) ||
-        !(sendButton instanceof HTMLButtonElement) ||
-        (!originalInput && !customInput)
-      ) {
+      const originalInput = document.querySelector(nativeInputSelector)
+      const customInput = document.querySelector(customInputSelector)
+      if (!(chatHistory instanceof HTMLElement) || (!originalInput && !customInput)) {
         return null
       }
       return { chatHistory }
@@ -176,8 +175,7 @@ const load = async (settings: { options: DanmakuVisibilityCheckOptions }) => {
     waitingForContext = new MutationObserver(() => {
       if (
         document.querySelector(chatHistorySelector) &&
-        document.querySelector(sendButtonSelector) &&
-        document.querySelector(`${originalTextAreaSelector}, ${customSendbarInputSelector}`)
+        document.querySelector(`${nativeInputSelector}, ${customInputSelector}`)
       ) {
         waitingForContext?.disconnect()
         waitingForContext = null
@@ -235,8 +233,10 @@ const load = async (settings: { options: DanmakuVisibilityCheckOptions }) => {
       windowMs: result.windowMs,
       lateObservationLimitMs: result.lateObservationLimitMs,
     }).catch(error => console.error(componentName, '保存可见性测量样本失败', error))
+  const lastSend = new LastSendStatus()
   const nextDiagnostics = new DanmakuDiagnostics(componentName, currentUid, currentUsername, {
     onObserved: ({ id, content, latencyMs, capturedAt, windowMs, lateObservationLimitMs }) => {
+      lastSend.finish(id, 'seen')
       saveMeasurement({
         id,
         content,
@@ -248,6 +248,7 @@ const load = async (settings: { options: DanmakuVisibilityCheckOptions }) => {
       })
     },
     onNotObserved: ({ id, content, waitedMs, capturedAt, windowMs, lateObservationLimitMs }) => {
+      lastSend.finish(id, 'missing')
       if (nextObserver.status !== 'ready') {
         showMiniNotice('无法判断弹幕可见性')
         return
@@ -274,6 +275,7 @@ const load = async (settings: { options: DanmakuVisibilityCheckOptions }) => {
       showMiniNotice(`「${content}」可能被屏蔽`)
     },
     onLateObserved: ({ id, content, latencyMs, capturedAt, windowMs, lateObservationLimitMs }) => {
+      lastSend.finish(id, 'late')
       markFailureObservedLate(`${capturedAt}-${id}`, latencyMs).catch(error =>
         console.error(componentName, '回撤疑似屏蔽记录失败', error),
       )
@@ -317,10 +319,15 @@ const load = async (settings: { options: DanmakuVisibilityCheckOptions }) => {
   nextDiagnostics.start()
 
   try {
-    disposeInputStatus = mountInputStatus(nextObserver, () => settings.options.showChatSpeed)
+    disposeInputStatus = mountInputStatus(
+      nextObserver,
+      () => settings.options.showChatSpeed,
+      lastSend,
+    )
     const { chatHistory } = sendContext
     const getOriginalContent = () =>
-      (document.querySelector(originalTextAreaSelector) as HTMLTextAreaElement | null)?.value || ''
+      (document.querySelector(nativeInputSelector) as HTMLTextAreaElement | HTMLInputElement | null)
+        ?.value || ''
     const captureContent = (
       source: 'button-click' | 'original-enter' | 'custom-enter',
       content: string,
@@ -335,7 +342,7 @@ const load = async (settings: { options: DanmakuVisibilityCheckOptions }) => {
         }
         return
       }
-      nextDiagnostics.captureSend(content)
+      lastSend.start(nextDiagnostics.captureSend(content))
     }
     const onDocumentClick = (event: MouseEvent) => {
       const { target } = event
@@ -348,9 +355,12 @@ const load = async (settings: { options: DanmakuVisibilityCheckOptions }) => {
         return
       }
       const { target } = event
-      if (target instanceof HTMLTextAreaElement && target.matches(originalTextAreaSelector)) {
+      if (
+        (target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement) &&
+        target.matches(nativeInputSelector)
+      ) {
         captureContent('original-enter', target.value)
-      } else if (target instanceof HTMLInputElement && target.matches(customSendbarInputSelector)) {
+      } else if (target instanceof HTMLInputElement && target.matches(customInputSelector)) {
         captureContent('custom-enter', target.value || getOriginalContent())
       }
     }

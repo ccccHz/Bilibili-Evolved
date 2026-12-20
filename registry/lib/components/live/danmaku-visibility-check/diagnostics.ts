@@ -215,11 +215,11 @@ export class DanmakuDiagnostics {
   captureSend(content: string) {
     const normalizedContent = content.trim()
     if (!normalizedContent) {
-      return
+      return undefined
     }
     const capturedAt = Date.now()
     if (normalizedContent === this.lastCapturedContent && capturedAt - this.lastCapturedAt < 300) {
-      return
+      return undefined
     }
     this.lastCapturedContent = normalizedContent
     this.lastCapturedAt = capturedAt
@@ -311,6 +311,7 @@ export class DanmakuDiagnostics {
         }),
       )
     }
+    return id
   }
 
   recordPageDanmaku(arrival: PageDanmakuArrival) {

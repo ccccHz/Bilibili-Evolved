@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { ChatSpeedWindow, mountInputStatus } from './input-status'
+import { ChatSpeedWindow, LastSendStatus, mountInputStatus } from './input-status'
 
 test('uses a thirty-second rate, marks startup sampling, and does not drop a burst after five seconds', t => {
   t.mock.timers.enable({ apis: ['Date'], now: 1000 })
@@ -47,7 +47,8 @@ test('replaces promotional hints without changing drafts, preserves restrictions
   const observer = Object.assign(new EventTarget(), {
     status: 'ready', health: { transportOpen: true, authenticated: true },
   })
-  const dispose = mountInputStatus(observer, () => true)
+  const lastSend = new LastSendStatus()
+  const dispose = mountInputStatus(observer, () => true, lastSend)
   t.after(dispose)
   assert.equal(input.getAttribute('placeholder'), '已连接 · 采样中')
   observer.dispatchEvent(new CustomEvent('danmaku', { detail: {} }))
@@ -55,6 +56,21 @@ test('replaces promotional hints without changing drafts, preserves restrictions
   assert.equal(input.getAttribute('placeholder'), '12条/分 · 采样中')
   assert.equal(input.value, '保留我的草稿')
   assert.equal(input.getAttribute('title').match(/原有提示/g).length, 1)
+  lastSend.start(1)
+  lastSend.start(2)
+  lastSend.finish(1, 'seen')
+  t.mock.timers.tick(1000)
+  assert.match(input.getAttribute('placeholder'), /正在检测上一条/)
+  lastSend.finish(2, 'missing')
+  t.mock.timers.tick(1000)
+  assert.match(input.getAttribute('placeholder'), /上一条未匹配/)
+  lastSend.finish(2, 'late')
+  t.mock.timers.tick(1000)
+  assert.match(input.getAttribute('title'), /上一条延迟匹配/)
+  lastSend.start(3)
+  lastSend.finish(3, 'seen')
+  t.mock.timers.tick(1000)
+  assert.match(input.getAttribute('placeholder'), /上一条已匹配/)
   attributes.set('placeholder', '当前已禁言')
   attributes.set('title', '平台更新的提示')
   input.disabled = true
@@ -68,6 +84,7 @@ test('replaces promotional hints without changing drafts, preserves restrictions
   assert.match(input.getAttribute('placeholder'), /条\/分/)
   observer.status = 'error'
   observer.dispatchEvent(new CustomEvent('status'))
+  assert.equal(lastSend.text, '')
   assert.equal(input.getAttribute('placeholder'), '观察异常 · 设置中重试')
   assert.equal(input.value, '保留我的草稿')
   dispose()
