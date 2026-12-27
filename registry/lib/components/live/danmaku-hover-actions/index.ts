@@ -1,6 +1,8 @@
 import { defineComponentMetadata } from '@/components/define'
 import { addStyle, removeStyle } from '@/core/style'
 import { Toast } from '@/core/toast'
+import { getCsrf, getUID } from '@/core/utils'
+import { isPlayerFullscreen, mountQuickSend } from './quick-send'
 import { liveUrls } from '@/core/utils/urls'
 import { getComponentSettings } from '@/core/settings'
 import { Bounds, clipFrozenDanmaku, placeToolbar } from './geometry'
@@ -15,11 +17,7 @@ const inputSelector = [
   '.control-panel-ctnr textarea.chat-input',
   '.control-panel-ctnr input.chat-input',
 ].join(', ')
-const sendButtonSelector = [
-  '.chat-input-ctnr .send-btn-wrapper',
-  '.bottom-actions button.bl-button--primary',
-  'button.send-btn',
-].join(', ')
+let quickSend: ReturnType<typeof mountQuickSend> | null = null
 const defaultMaxLength = 30
 const closeDelay = 160
 
@@ -52,11 +50,6 @@ const getDanmakuInput = () =>
       !element.disabled &&
       isVisible(element),
   ) as HTMLInputElement | HTMLTextAreaElement | undefined
-
-const getSendButton = (input: HTMLInputElement | HTMLTextAreaElement) => {
-  const panel = input.closest('.control-panel-ctnr') ?? dq('.control-panel-ctnr')
-  return Array.from(panel?.querySelectorAll<HTMLElement>(sendButtonSelector) ?? []).find(isVisible)
-}
 
 const setInputValue = (input: HTMLInputElement | HTMLTextAreaElement, value: string) => {
   input.value = value
@@ -98,29 +91,6 @@ const fillDanmakuInput = (content: string, cursorPosition?: number) => {
     })
   }
   return input
-}
-
-const sendDanmaku = (content: string) => {
-  const input = fillDanmakuInput(content)
-  if (!input) {
-    return
-  }
-  const filledValue = input.value
-  window.setTimeout(() => {
-    if (!input.isConnected || input.value !== filledValue) {
-      return
-    }
-    const sendButton = getSendButton(input)
-    if (!sendButton) {
-      Toast.error('找不到发送按钮，弹幕已填入，可按回车发送', '弹幕悬停操作', 3000)
-      return
-    }
-    if (sendButton.matches(':disabled, [aria-disabled="true"]')) {
-      Toast.info('当前弹幕无法发送', '弹幕悬停操作', 3000)
-      return
-    }
-    sendButton.click()
-  })
 }
 
 const copyText = async (text: string) => {
@@ -290,7 +260,7 @@ const ensureToolbar = () => {
   toolbar.setAttribute('aria-label', '弹幕操作')
   const repeatButton = createActionButton('+1', () => {
     if (activeContent) {
-      sendDanmaku(activeContent)
+      quickSend?.send(activeContent)
       hideToolbar()
     }
   })
@@ -298,7 +268,12 @@ const ensureToolbar = () => {
     if (!activeContent || !activeChatItem?.dataset.uname) {
       return
     }
-    fillDanmakuInput(`@${activeChatItem.dataset.uname}：${activeContent}`, 0)
+    const reply = `@${activeChatItem.dataset.uname}：${activeContent}`
+    if (isPlayerFullscreen()) {
+      quickSend?.open(truncate(reply, defaultMaxLength))
+    } else {
+      fillDanmakuInput(reply, 0)
+    }
     hideToolbar()
   })
   replyButton.dataset.action = 'reply'
@@ -374,6 +349,12 @@ const load = () => {
     return
   }
   addStyle(componentStyle, componentName)
+  quickSend = mountQuickSend(
+    () => Boolean(getUID() && getCsrf()),
+    () =>
+      getComponentSettings<{ fullscreenEnter: boolean }>(componentName).options.fullscreenEnter !==
+      false,
+  )
   nativeHover = createNativeHover(unsafeWindow)
   const onPointerOver = (event: PointerEvent) => {
     const { target } = event
@@ -443,6 +424,8 @@ const unload = () => {
   removeEventListeners?.()
   removeEventListeners = null
   hideToolbar()
+  quickSend?.dispose()
+  quickSend = null
   nativeHover?.dispose()
   nativeHover = null
   toolbar?.remove()
@@ -459,6 +442,7 @@ export const component = defineComponentMetadata({
   },
   tags: [componentsTags.live],
   options: {
+    fullscreenEnter: { displayName: '全屏和网页全屏时按回车输入弹幕', defaultValue: true },
     nativeHover: { displayName: '优先原生悬停，移开后继续飘屏', defaultValue: true },
   },
   entry: load,

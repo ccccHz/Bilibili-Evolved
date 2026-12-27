@@ -7,6 +7,7 @@ const inputSelector = [
   '.control-panel-ctnr textarea.chat-input',
   '.control-panel-ctnr input.chat-input',
   '.danmaku-send-bar input',
+  '.be-live-quick-send input',
 ].join(', ')
 const sendButtonSelector = [
   '.control-panel-ctnr .bottom-actions .bl-button--primary',
@@ -160,6 +161,7 @@ const handleKeydown = (event: KeyboardEvent) => {
     return
   }
   if (
+    !input.closest('.be-live-quick-send') &&
     event.key === 'Enter' &&
     !event.altKey &&
     !event.ctrlKey &&
@@ -196,10 +198,17 @@ const load = () => {
     return
   }
   loadHistory()
+  const onQuickSend = (event: CustomEvent<string>) => {
+    if (typeof event.detail === 'string') {
+      addHistory(event.detail)
+    }
+  }
+  document.addEventListener('be-live-danmaku-send', onQuickSend)
   document.addEventListener('keydown', handleKeydown, true)
   document.addEventListener('click', handleClick, true)
   document.addEventListener('input', handleInput, true)
   removeEventListeners = () => {
+    document.removeEventListener('be-live-danmaku-send', onQuickSend)
     document.removeEventListener('keydown', handleKeydown, true)
     document.removeEventListener('click', handleClick, true)
     document.removeEventListener('input', handleInput, true)

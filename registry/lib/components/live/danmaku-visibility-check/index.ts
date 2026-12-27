@@ -364,6 +364,12 @@ const load = async (settings: { options: DanmakuVisibilityCheckOptions }) => {
         captureContent('custom-enter', target.value || getOriginalContent())
       }
     }
+    const onQuickSend = (event: CustomEvent<string>) => {
+      if (typeof event.detail === 'string') {
+        captureContent('custom-enter', event.detail)
+      }
+    }
+    document.addEventListener('be-live-danmaku-send', onQuickSend)
     document.addEventListener('click', onDocumentClick, true)
     document.addEventListener('keydown', onDocumentKeyDown, true)
     const recordDanmakuItem = (element: Element) => {
@@ -418,6 +424,7 @@ const load = async (settings: { options: DanmakuVisibilityCheckOptions }) => {
     const removeObserverEventListeners = removeObserverListeners
     removeObserverListeners = () => {
       removeObserverEventListeners?.()
+      document.removeEventListener('be-live-danmaku-send', onQuickSend)
       document.removeEventListener('click', onDocumentClick, true)
       document.removeEventListener('keydown', onDocumentKeyDown, true)
       pageDanmakuObserver.disconnect()
