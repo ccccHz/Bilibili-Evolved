@@ -11,16 +11,11 @@ export const clipFrozenDanmaku = (item: Bounds, player: Bounds) =>
     item.right - player.right,
   )}px ${Math.max(0, item.bottom - player.bottom)}px ${Math.max(0, player.left - item.left)}px)`
 
-export const placeToolbar = (
-  pointerX: number,
-  item: Bounds,
-  player: Bounds,
-  width: number,
-  height: number,
-) => ({
-  left: Math.max(player.left + 8, Math.min(pointerX - width / 2, player.right - width - 8)),
-  top:
-    item.bottom + height + 16 <= player.bottom
-      ? item.bottom + 8
-      : Math.max(player.top + 8, Math.min(item.top - height - 8, player.bottom - height - 8)),
-})
+export const placeToolbar = (item: Bounds, player: Bounds, width: number, height: number) => {
+  const center = (Math.max(item.left, player.left) + Math.min(item.right, player.right)) / 2
+  return {
+    left: Math.max(player.left, Math.min(center - width / 2, player.right - width)),
+    top:
+      item.bottom + height <= player.bottom ? item.bottom : Math.max(player.top, item.top - height),
+  }
+}

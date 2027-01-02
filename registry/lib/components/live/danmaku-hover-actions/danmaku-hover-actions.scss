@@ -31,14 +31,20 @@
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
   opacity: 0;
   pointer-events: none;
-  transform: translateY(-3px);
-  transition: opacity 100ms ease, transform 100ms ease;
+  transition: opacity 100ms ease;
   backdrop-filter: blur(8px);
 
   &.be-live-danmaku-actions-visible {
     opacity: 1;
     pointer-events: auto;
-    transform: translateY(0);
+  }
+
+  // Keep the rounded corners inside the hover area.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
   }
 
   button {
@@ -59,5 +65,36 @@
       outline: none;
       background: var(--theme-color, #00aeec);
     }
+  }
+}
+
+.simplifyLiveroom-switch-giftPanel {
+  $taskCard: '.play-together-service-card-container:has(iframe.card-iframe[src*="/live-room-play-game-together"])';
+
+  // The room reserves space separately from the card. Keep it for other active slots.
+  .chat-history-panel.with-relocated-cards-layout:has(
+      #relocated-slot-play-together-service-card
+        iframe.card-iframe[src*='/live-room-play-game-together'],
+      #relocated-slot-gift-popup-guide > .gift-popup-guide-card-inner:not([style*='display: none'])
+    ):not(
+      :has(
+          .relocated-card-slot:not(#relocated-slot-gift-popup-guide)
+            > :not(.play-card-box, [style*='display: none']),
+          .play-card-box > :not(.play-together-service-card-container, [style*='display: none'])
+        )
+    ) {
+    &,
+    #chat-history-list {
+      --relocated-cards-height: 0px !important;
+    }
+    #relocated-cards-area {
+      height: 0 !important;
+    }
+  }
+
+  .chat-history-panel #relocated-slot-play-together-service-card #{$taskCard},
+  .chat-history-panel #relocated-slot-gift-popup-guide,
+  .chat-history-panel .gift-popup-guide-card {
+    display: none !important;
   }
 }
