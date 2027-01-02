@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "revision": "dbd89a3834c4",
+  "components": [
+    {
+      "id": "live/danmaku-hover-actions",
+      "sourceRevision": "31780b9e7d1ece625d81e739760ec81e1a788e24",
+      "displayName": "直播弹幕悬停操作",
+      "description": "操作栏紧贴飘屏弹幕，提供 +1、@回复和复制。开启直播间礼物面板精简时同时隐藏灯牌和任务推广卡。",
+      "path": "components/live/danmaku-hover-actions.js",
+      "installUrl": "https://raw.githubusercontent.com/ccccHz/Bilibili-Evolved/custom-dist/components/live/danmaku-hover-actions.js",
+      "bytes": 19809,
+      "sha256": "a2c6c6fe900f2a04b5108c9a3c32a818883081d9d211472d802c54aefff037cd"
+    },
+    {
+      "id": "live/auto-light-medal",
+      "displayName": "当前房间自动点亮粉丝牌",
+      "description": "进入直播间后，通过免费点赞任务恢复熄灭的粉丝牌；不会赠礼或发送弹幕。默认关闭。",
+      "path": "components/live/auto-light-medal.js",
+      "installUrl": "https://raw.githubusercontent.com/ccccHz/Bilibili-Evolved/custom-dist/components/live/auto-light-medal.js",
+      "bytes": 17854,
+      "sha256": "b15e0eee6a2ad0e459f510326b72701bcf9ef23eb1cdff72d92863abaaa6becc"
+    },
+    {
+      "id": "live/danmaku-visibility-check",
+      "displayName": "直播弹幕公开可见性检测",
+      "description": "通过独立弹幕流检查本地发送的弹幕是否可能被屏蔽.",
+      "path": "components/live/danmaku-visibility-check.js",
+      "installUrl": "https://raw.githubusercontent.com/ccccHz/Bilibili-Evolved/custom-dist/components/live/danmaku-visibility-check.js",
+      "bytes": 237489,
+      "sha256": "4f893c8ac60f3927442616e999836aac192e3358638ff2dbdd4e67d6f757199c"
+    },
+    {
+      "id": "live/player-position",
+      "displayName": "直播播放器定位与网页全屏记忆",
+      "description": "记住网页全屏状态，刷新后恢复；播放器不可充分见时有界定位，手动滚动后停止.",
+      "path": "components/live/player-position.js",
+      "installUrl": "https://raw.githubusercontent.com/ccccHz/Bilibili-Evolved/custom-dist/components/live/player-position.js",
+      "bytes": 7023,
+      "sha256": "b657bdf590651d017d9c82934fbdd0519a90e207eed65aa8cdc7cec25a8f7ec5"
+    },
+    {
+      "id": "live/danmaku-send-history",
+      "displayName": "直播弹幕发送历史",
+      "description": "使用上下方向键切换当前直播间发送过的弹幕.",
+      "path": "components/live/danmaku-send-history.js",
+      "installUrl": "https://raw.githubusercontent.com/ccccHz/Bilibili-Evolved/custom-dist/components/live/danmaku-send-history.js",
+      "bytes": 5380,
+      "sha256": "58a9a12b13c82891aa4f297b3a496656ab64333a1b7bf2bd12d319feb8177da7"
+    },
+    {
+      "id": "live/autoResolution",
+      "displayName": "直播自动高分辨率",
+      "description": "进入直播间后自动切换到可用的最高分辨率.",
+      "path": "components/live/autoResolution.js",
+      "installUrl": "https://raw.githubusercontent.com/ccccHz/Bilibili-Evolved/custom-dist/components/live/autoResolution.js",
+      "bytes": 2290,
+      "sha256": "0bb8ac7ef323edbbcb352b5c7d86da20ce365ebb9e6f7ec7454de3e0fc86c676"
+    },
+    {
+      "id": "live/liveData-reAdd",
+      "displayName": "当前观众数和舰长数显示",
+      "description": "在直播控制栏恢复当前观众数和舰长数显示.",
+      "path": "components/live/liveData-reAdd.js",
+      "installUrl": "https://raw.githubusercontent.com/ccccHz/Bilibili-Evolved/custom-dist/components/live/liveData-reAdd.js",
+      "bytes": 10839,
+      "sha256": "f15fdc2a7b79c981bd5e519fe4b3fe0ea1ce0db4c2eb1f723d6a32966d7f164f"
+    }
+  ]
+}
