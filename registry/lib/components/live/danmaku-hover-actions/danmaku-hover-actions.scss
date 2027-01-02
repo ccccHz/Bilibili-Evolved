@@ -31,14 +31,20 @@
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
   opacity: 0;
   pointer-events: none;
-  transform: translateY(-3px);
-  transition: opacity 100ms ease, transform 100ms ease;
+  transition: opacity 100ms ease;
   backdrop-filter: blur(8px);
 
   &.be-live-danmaku-actions-visible {
     opacity: 1;
     pointer-events: auto;
-    transform: translateY(0);
+  }
+
+  // Keep the rounded corners inside the hover area.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
   }
 
   button {

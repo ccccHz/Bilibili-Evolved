@@ -28,9 +28,6 @@ let activeLayer: Element | null = null
 let activeChatItem: HTMLElement | null = null
 let activeContent = ''
 let closeTimer = 0
-let hoverClientX = 0
-let targetTop = 0
-let targetBottom = 0
 let playerBounds: Bounds | null = null
 let removeEventListeners: (() => void) | null = null
 let nativeHover: ReturnType<typeof createNativeHover> | null = null
@@ -136,9 +133,6 @@ const hideToolbar = () => {
   activeLayer = null
   activeChatItem = null
   activeContent = ''
-  hoverClientX = 0
-  targetTop = 0
-  targetBottom = 0
   playerBounds = null
   toolbar?.classList.remove('be-live-danmaku-actions-visible')
 }
@@ -148,7 +142,7 @@ const scheduleClose = () => {
   closeTimer = window.setTimeout(hideToolbar, closeDelay)
 }
 
-const positionToolbar = () => {
+const positionToolbar = (rect: Bounds) => {
   if (!toolbar || !(frozenDanmaku || activeDanmaku)?.isConnected) {
     hideToolbar()
     return
@@ -158,15 +152,9 @@ const positionToolbar = () => {
     hideToolbar()
     return
   }
-  const { left, top } = placeToolbar(
-    hoverClientX,
-    { left: 0, right: 0, top: targetTop, bottom: targetBottom },
-    playerBounds,
-    toolbarRect.width,
-    toolbarRect.height,
-  )
-  toolbar.style.left = `${Math.round(left)}px`
-  toolbar.style.top = `${Math.round(top)}px`
+  const { left, top } = placeToolbar(rect, playerBounds, toolbarRect.width, toolbarRect.height)
+  toolbar.style.left = `${left}px`
+  toolbar.style.top = `${top}px`
 }
 
 const createActionButton = (label: string, action: () => void | Promise<void>) => {
@@ -290,13 +278,12 @@ const ensureToolbar = () => {
   return toolbar
 }
 
-const showToolbar = (danmaku: HTMLElement, clientX: number) => {
+const showToolbar = (danmaku: HTMLElement) => {
   clearCloseTimer()
   if (activeDanmaku === danmaku) {
     return
   }
   hideToolbar()
-  hoverClientX = clientX
   activeDanmaku = danmaku
   activeContent = danmaku.textContent?.trim() || ''
   const layer = danmaku.closest('.web-player-danmaku')
@@ -332,8 +319,6 @@ const showToolbar = (danmaku: HTMLElement, clientX: number) => {
   })
   activeObserver.observe(danmaku, { attributes: true, attributeFilter: ['class'] })
   activeObserver.observe(document.body, { childList: true, subtree: true })
-  targetTop = rect.top
-  targetBottom = rect.bottom
   activeChatItem = findLatestChatItem(activeContent) || null
   const currentToolbar = ensureToolbar()
   const replyButton = currentToolbar.querySelector('[data-action="reply"]') as HTMLButtonElement
@@ -341,7 +326,7 @@ const showToolbar = (danmaku: HTMLElement, clientX: number) => {
   replyButton.hidden = !username
   replyButton.title = username ? `回复 @${username}` : ''
   currentToolbar.classList.add('be-live-danmaku-actions-visible')
-  positionToolbar()
+  positionToolbar(rect)
 }
 
 const load = () => {
@@ -363,7 +348,7 @@ const load = () => {
     }
     const danmaku = target.closest(danmakuSelector)
     if (danmaku instanceof HTMLElement) {
-      showToolbar(danmaku, event.clientX)
+      showToolbar(danmaku)
     }
   }
   const onPointerOut = (event: PointerEvent) => {

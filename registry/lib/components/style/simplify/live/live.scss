@@ -157,6 +157,32 @@ $prefix: 'simplifyLiveroom-switch';
   }
 }
 .#{$prefix}-giftPanel {
+  $taskCard: '.play-together-service-card-container:has(iframe.card-iframe[src*="/live-room-play-game-together"])';
+
+  // The room reserves space separately from the card. Keep it for other active slots.
+  .chat-history-panel.with-relocated-cards-layout:has(
+      #relocated-slot-play-together-service-card
+        iframe.card-iframe[src*='/live-room-play-game-together'],
+      #relocated-slot-gift-popup-guide > .gift-popup-guide-card-inner:not([style*='display: none'])
+    ):not(
+      :has(
+          .relocated-card-slot:not(#relocated-slot-gift-popup-guide)
+            > :not(.play-card-box, [style*='display: none']),
+          .play-card-box > :not(.play-together-service-card-container, [style*='display: none'])
+        )
+    ) {
+    &,
+    #chat-history-list {
+      --relocated-cards-height: 0px !important;
+    }
+    #relocated-cards-area {
+      height: 0 !important;
+    }
+  }
+
+  .chat-history-panel #relocated-slot-play-together-service-card #{$taskCard},
+  .chat-history-panel #relocated-slot-gift-popup-guide,
+  .chat-history-panel .gift-popup-guide-card,
   .gift-panel,
   .gift-panel-switch,
   .gift-section.guard-ent,
