@@ -8,9 +8,9 @@ export interface PublishedComponent {
 export const publishedComponents: PublishedComponent[] = [
   {
     id: 'live/danmaku-hover-actions',
-    sourceRevision: '9f9c492f8110013376d14472cf4b563421ccb8d7',
+    sourceRevision: '31780b9e7d1ece625d81e739760ec81e1a788e24',
     displayName: '直播弹幕悬停操作',
-    description: '悬停冻结直播飘屏弹幕，并提供 +1、@回复和复制操作.',
+    description: '操作栏紧贴飘屏弹幕，提供 +1、@回复和复制。开启直播间礼物面板精简时同时隐藏灯牌和任务推广卡。',
   },
   {
     id: 'live/auto-light-medal',
